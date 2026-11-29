@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2B5CFF">
+<script>if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.className+=" embed"</script>
 <title>stayeasy | محاكي الأسعار 2027</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232B5CFF'/%3E%3Cpath d='M32 12c1.4 0 2.6.6 3.5 1.6l12.4 14.6c.7.8 1.1 1.9 1.1 3V47c0 2.8-2.2 5-5 5H20c-2.8 0-5-2.2-5-5V31.2c0-1.1.4-2.2 1.1-3l12.4-14.6c.9-1 2.1-1.6 3.5-1.6z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -292,6 +293,10 @@ button:disabled{opacity:.5;cursor:default}
 .vl .wm{font-size:46px}
 .ft .tg{font-size:20px;font-weight:700;margin:12px 0 0}
 .ft .sm{font-size:12.5px;opacity:.65;margin:6px 0 0}
+</style>
+<style>
+/* embed=1: داخل لوحة التحكم فقط */
+html.embed body>svg[hidden]{position:absolute;width:0;height:0;overflow:hidden}
 </style>
 
 <!-- SVG defs -->
@@ -819,6 +824,8 @@ var CFG = {
 <script>
 var API_URL="https://script.google.com/macros/s/AKfycbyq6osDZd5jCLVlbhDmjKAFbrNMUS5cNcoKcljkl3RNjysU8tzsHv3oQi7Cbd34x61-4Q/exec";
 var D=CFG.D,MS=CFG.months,SE=CFG.S,OV0=CFG.O||{},OV=JSON.parse(JSON.stringify(OV0)),TGT=CFG.T||{},SAVED={},EFF={},LOG=[],EDIT=false,CODE="",PICK=new Set,DIRTY=false,RECENT={};
+// embed=1: صندوق آخر التغييرات يتحمّل لوحده داخل اللوحة
+var EMBED=document.documentElement.classList.contains("embed"),FEEDOK=false,FEEDT=0;
 D.forEach(function(t){t.u.forEach(function(n){n._k=t.p+"|"+n.t})});
 var MN=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 var WD=["سبت","أحد","اثنين","ثلاثاء","أربعاء","خميس","جمعة"];
@@ -921,7 +928,7 @@ function calc(){
  e.innerHTML=l;
 }
 
-$("p").onchange=function(){units();A=B=null;$("a").value=$("b").value="";calc();$("ntf").hidden||drawLog()};
+$("p").onchange=function(){units();A=B=null;$("a").value=$("b").value="";calc();(EMBED?FEEDOK:!$("ntf").hidden)&&drawLog()};
 $("u").onchange=calc;
 $("a").onchange=$("b").onchange=calc;
 
@@ -971,12 +978,21 @@ function take(t){
  });
  $("st").hidden=false;$("st").textContent="آخر تحديث للأسعار: "+(t.at||"");
  bellCount();
- $("ntf").hidden||drawLog();
+ (EMBED||!$("ntf").hidden)&&drawLog();
+ if(EMBED){FEEDOK=true;clearTimeout(FEEDT);FEEDT=0}
 }
 function mergeOv(){OV=JSON.parse(JSON.stringify(OV0));Object.keys(SAVED).forEach(function(t){OV[t]=Object.assign(OV[t]||{},SAVED[t])});}
 
+function feedFail(){
+ if(FEEDOK) return;
+ clearTimeout(FEEDT);FEEDT=0;
+ $("feedL").innerHTML='<li class="fe" style="display:block">تعذّر التحميل<br><button type="button" id="feedRetry" style="margin-top:10px">إعادة محاولة</button></li>';
+ $("feedRetry").onclick=function(){$("feedL").innerHTML='<li class="fe">جاري تحميل التغييرات…</li>';load()};
+}
 function load(){
+ if(EMBED&&!FEEDOK&&!FEEDT) FEEDT=setTimeout(feedFail,30000);
  return api("GET").then(function(t){take(t);calc();}).catch(function(){
+  if(EMBED) feedFail();
   $("st").hidden=false;$("st").textContent="تعذّر التحديث دلوقتي، المعروض آخر أسعار معتمدة.";
  });
 }
@@ -1010,7 +1026,7 @@ $("bellBtn").onclick=function(){
  LOG[0]&&(SEEN=LOG[0].at,lsSet("se_seen",SEEN));bellCount();
 };
 $("ntfX").onclick=function(){$("ntf").hidden=true;};
-$("feedMine").onchange=drawLog;
+$("feedMine").onchange=function(){if(!EMBED||FEEDOK)drawLog()};
 
 document.addEventListener("keydown",function(t){t.key=="Escape"&&($("ntf").hidden=true,$("chat").hidden=true,$("fab").hidden=false,$("tgtPanel").hidden=true,$("rabatPanel").hidden=true)});
 
