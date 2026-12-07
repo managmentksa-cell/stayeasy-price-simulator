@@ -317,6 +317,16 @@ select,input,textarea{background:rgba(255,255,255,.55);border-color:rgba(255,255
 .tgt-note{margin:8px 0 0;font-size:12px;color:var(--mut)}
 </style>
 <style>
+/* layout: sticky controls + panel month filter */
+.wrap{grid-template-areas:"colL side"!important}
+.colL{grid-area:colL;min-width:0;display:flex;flex-direction:column;gap:18px}
+.colL>.ctl{position:sticky;top:10px;z-index:8}
+@media(max-width:1000px){.wrap{grid-template-areas:"ctl" "side" "main"!important}.colL{display:contents}.colL>.ctl{position:static}}
+@media(max-width:760px){.colL>.ctl{position:static}}
+#tgtTitle{gap:10px}
+#tgtTitle select{width:auto;margin:0;padding:6px 10px;font-weight:700;font-size:14px;flex:1}
+</style>
+<style>
 /* embed=1: داخل لوحة التحكم فقط */
 html.embed body>svg[hidden]{position:absolute;width:0;height:0;overflow:hidden}
 </style>
@@ -720,7 +730,8 @@ var CFG = {
 </div>
 
 <div class="wrap">
- <section class="card ctl">
+ <div class="colL">
+<section class="card ctl">
   <div class="ch">
    <span class="step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
    <div><div class="k">الخطوة الأولى</div><h2>اختار العقار والتواريخ</h2></div>
@@ -741,7 +752,19 @@ var CFG = {
   <p class="stat" id="st" hidden></p>
  </section>
 
- <aside class="side">
+ 
+
+ <div class="main">
+  <section class="card ed" id="ed" hidden></section>
+  <section class="card" id="res"></section>
+  <div class="months" id="cal"></div>
+  <div class="foot">
+   <p>أسعار 2027 — تتحدّث تلقائي كل دقيقة</p>
+   <button type="button" id="edBtn">تعديل الأسعار (برمز)</button>
+  </div>
+ </div>
+</div>
+<aside class="side">
   <section class="card feed" aria-label="آخر تغييرات الأسعار">
    <div class="fhd"><span class="live"></span><h2>آخر تغييرات الأسعار</h2><span class="cnt" id="feedN">—</span></div>
    <div class="ftl"><label class="chk" for="feedMine"><input type="checkbox" id="feedMine">العقار المختار بس</label></div>
@@ -761,16 +784,6 @@ var CFG = {
    <div class="seas" id="seas"></div>
   </section>
  </aside>
-
- <div class="main">
-  <section class="card ed" id="ed" hidden></section>
-  <section class="card" id="res"></section>
-  <div class="months" id="cal"></div>
-  <div class="foot">
-   <p>أسعار 2027 — تتحدّث تلقائي كل دقيقة</p>
-   <button type="button" id="edBtn">تعديل الأسعار (برمز)</button>
-  </div>
- </div>
 </div>
 
 <!-- Target Panel -->
@@ -845,7 +858,7 @@ var CFG = {
 
 <script>
 var API_URL="https://script.google.com/macros/s/AKfycbyq6osDZd5jCLVlbhDmjKAFbrNMUS5cNcoKcljkl3RNjysU8tzsHv3oQi7Cbd34x61-4Q/exec";
-var D=CFG.D,MS=CFG.months,SE=CFG.S,OV0=CFG.O||{},OV=JSON.parse(JSON.stringify(OV0)),TGT=CFG.T||{},SAVED={},EFF={},LOG=[],EDIT=false,CODE="",PICK=new Set,DIRTY=false,RECENT={};
+var MS0=CFG.months[0],D=CFG.D,MS=(function(){var n=new Date(),k=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),m=CFG.months.filter(function(x){return x>=k});return m.length?m:CFG.months.slice(-1)})(),SE=CFG.S,OV0=CFG.O||{},OV=JSON.parse(JSON.stringify(OV0)),TGT=CFG.T||{},SAVED={},EFF={},LOG=[],EDIT=false,CODE="",PICK=new Set,DIRTY=false,RECENT={};
 // embed=1: صندوق آخر التغييرات يتحمّل لوحده داخل اللوحة
 var EMBED=document.documentElement.classList.contains("embed"),FEEDOK=false,FEEDT=0;
 D.forEach(function(t){t.u.forEach(function(n){n._k=t.p+"|"+n.t})});
@@ -862,7 +875,7 @@ function inSeason(l){var t=fs(l);return SE.some(function(u){return t>=u[0]&&t<=u
 
 function rate0(l,t){
  var n=l.m[mkey(t)];
- if(!n) n=l.m[MS[0]];
+ if(!n) n=l.m[MS0];
  var e=t.getDay(),r=inSeason(t)&&n[5]!=null,m=(e==4||e==5);
  if(r){var sn=SE.find(function(x){return t>=new Date(x[0])&&t<=new Date(x[1])});return{t:"s",l:sn?sn[2]:"موسم",r:n[5],m:n[6],w:n[4]};}
  if(m) return{t:"w",l:"ويك إند",r:n[2],m:n[3],w:n[4]};
@@ -916,7 +929,7 @@ function cal(){
  });
  // target btn click
  $("cal").querySelectorAll(".btn-target").forEach(function(btn){
-  btn.onclick=function(){openTargetPanel(btn.dataset.month,btn.dataset.mi)};
+  btn.onclick=function(){openTargetPanel(btn.dataset.month)};
  });
 }
 
@@ -1057,10 +1070,21 @@ function esc(t){return String(t).replace(/[&<>"]/g,function(n){return{"&":"&amp;
 // ===== TARGET PANEL =====
 var TGTDATA = TGT; // {monthKey: {propName: {unitType: {count, monthly, minMonthly}}}}
 
-function openTargetPanel(monthKey,mi){
- var mn=MN[parseInt(mi)];
- $("tgtTitle").innerHTML=mn+" "+monthKey.slice(0,4)+' — التسعير الشهري <button type="button" id="tgtClose" aria-label="إغلاق">✕</button>';
+var TGTDIRTY={},TGTCUR="";
+function tgtStash(){
+ $("tgtPanel").querySelectorAll(".tgt-in").forEach(function(inp){
+  var k=inp.dataset.key,f=inp.dataset.field,v=inp.value.trim();
+  if(!TGTDATA[k]) TGTDATA[k]={count:"",monthly:"",minMonthly:""};
+  if(TGTDATA[k][f]!==v){TGTDATA[k][f]=v;TGTDIRTY[k]=TGTDATA[k];}
+ });
+}
+function openTargetPanel(monthKey){
+ if($("tgtContent").firstChild&&!$("tgtPanel").hidden) tgtStash();
+ TGTCUR=monthKey;
+ var opts=MS.map(function(m){return '<option value="'+m+'"'+(m==monthKey?' selected':'')+'>'+MN[parseInt(m.slice(5,7))-1]+' '+m.slice(0,4)+'</option>'}).join('');
+ $("tgtTitle").innerHTML='<span>التسعير الشهري</span><select id="tgtMonth" aria-label="الشهر">'+opts+'</select><button type="button" id="tgtClose" aria-label="إغلاق">✕</button>';
  $("tgtClose").onclick=function(){$("tgtPanel").hidden=true;};
+ $("tgtMonth").onchange=function(){openTargetPanel(this.value)};
  var html='<table class="tgt-table"><thead><tr><th>العقار</th><th>نوع الوحدة</th><th>عدد الوحدات</th><th>السعر الشهري</th><th>أقل سعر</th></tr></thead><tbody>';
  D.forEach(function(prop){
   prop.u.forEach(function(unit,ui){
@@ -1085,19 +1109,15 @@ function tgtLoad(){
  try{var s=localStorage.getItem("se_tgt");if(s&&!TGT_URL) TGTDATA=JSON.parse(s);}catch{}
  if(!TGT_URL) return;
  fetch(TGT_URL,{redirect:"follow"}).then(function(r){return r.json()}).then(function(d){
-  if(d&&d.ok&&d.data){TGTDATA=d.data;tgtCache();}
+  if(d&&d.ok&&d.data){var keep=TGTDIRTY;TGTDATA=d.data;Object.keys(keep).forEach(function(k){TGTDATA[k]=keep[k]});tgtCache();}
  }).catch(function(){try{var s=localStorage.getItem("se_tgt");if(s) TGTDATA=JSON.parse(s);}catch{}});
 }
 tgtLoad();setInterval(function(){document.hidden||tgtLoad();},60000);
 $("tgtSave").onclick=function(){
- var changed={};
- $("tgtPanel").querySelectorAll(".tgt-in").forEach(function(inp){
-  var k=inp.dataset.key,f=inp.dataset.field,v=inp.value.trim();
-  if(!TGTDATA[k]) TGTDATA[k]={count:"",monthly:"",minMonthly:""};
-  TGTDATA[k][f]=v;changed[k]=TGTDATA[k];
- });
+ tgtStash();
+ var changed=TGTDIRTY;
  tgtCache();
- if(!TGT_URL){$("tgtPanel").hidden=true;return;}
+ if(!TGT_URL||!Object.keys(changed).length){$("tgtPanel").hidden=true;return;}
  var code=CODE||sessionStorage.getItem("se_tgt_code")||"";
  var btn=$("tgtSave");btn.disabled=true;btn.textContent="جاري الحفظ…";
  function send(c){
@@ -1112,7 +1132,7 @@ $("tgtSave").onclick=function(){
   return r;
  }).then(function(r){
   btn.disabled=false;btn.textContent="حفظ";
-  if(r&&r.ok){if(r.data){TGTDATA=r.data;tgtCache();}$("tgtPanel").hidden=true;}
+  if(r&&r.ok){TGTDIRTY={};if(r.data){TGTDATA=r.data;tgtCache();}$("tgtPanel").hidden=true;}
   else{var n=$("tgtNote");if(n)n.textContent="الحفظ ما نجحش: "+((r&&r.error)||"خطأ");}
  }).catch(function(){btn.disabled=false;btn.textContent="حفظ";var n=$("tgtNote");if(n)n.textContent="الحفظ ما نجحش، جرّب تاني.";});
 };
