@@ -1423,11 +1423,11 @@ document.addEventListener("click",function(e){if(e.target==$("syncPanel")) $("sy
 document.addEventListener("keydown",function(e){if(e.key=="Escape") $("syncPanel").hidden=true;});
 $("sc").onkeydown=function(e){if(e.key=="Enter") $("sl").click();};
 $("sl").onclick=function(){
- var c=$("sc").value.trim();if(!c) return;
+ var c=$("sc").value.trim().replace(/[\u0660-\u0669]/g,function(x){return x.charCodeAt(0)-1632}).replace(/[\u06F0-\u06F9]/g,function(x){return x.charCodeAt(0)-1776});if(!c) return;
  $("sl").disabled=true;$("slm").className="msg";$("slm").textContent="جاري التأكد…";
  api("POST",{a:"login",code:c}).then(function(){SCODE=c;showSync();}).catch(function(e){
   $("sl").disabled=false;$("slm").className="msg err";
-  $("slm").textContent=e.code=="locked"?"محاولات كتير، جرب بعد 5 دقايق.":"الرمز غلط.";
+  $("slm").textContent=e.code=="locked"?"محاولات كتير، جرب بعد 5 دقايق.":(!e.code?"تعذّر الاتصال بالخدمة، جرب تاني.":(e.code=="quota"?"الخدمة مشغولة، جرب بعد شوية.":"الرمز غلط."));
  });
 };
 function showSync(){
