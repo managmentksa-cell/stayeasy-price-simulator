@@ -295,6 +295,28 @@ button:disabled{opacity:.5;cursor:default}
 .ft .sm{font-size:12.5px;opacity:.65;margin:6px 0 0}
 </style>
 <style>
+/* ===== Glassy theme ===== */
+:root{--card:rgba(255,255,255,.52);--paper:rgba(255,255,255,.45);--line:rgba(255,255,255,.65);--sh:0 8px 32px rgba(31,50,120,.14),inset 0 1px 0 rgba(255,255,255,.7);--acc2:rgba(255,255,255,.55)}
+body{background:#dfe6ff;background-image:radial-gradient(60vmax 60vmax at 8% 8%,rgba(43,92,255,.38),transparent 60%),radial-gradient(50vmax 50vmax at 95% 20%,rgba(255,201,60,.42),transparent 60%),radial-gradient(55vmax 55vmax at 50% 105%,rgba(255,120,160,.30),transparent 60%);background-attachment:fixed}
+.card,.m,.foot,#ntf,.chat,.tot div,.empty,.tgt-box,.rabat-box,button,.bub.a{-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.card,.m,.foot,#ntf,.chat,.tgt-box,.rabat-box{border:1px solid rgba(255,255,255,.7)}
+.tgt-box,.rabat-box{background:rgba(255,255,255,.62)}
+select,input,textarea{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.8)}
+.d{background:rgba(255,255,255,.45);border-color:rgba(255,255,255,.7)}
+.tgt-panel{background:rgba(20,30,70,.35)}
+.hero{background:linear-gradient(135deg,rgba(43,92,255,.88),rgba(90,60,220,.78))}
+/* monthly pricing button + label */
+.btn-target{width:auto;padding:0 10px;gap:6px;display:inline-flex;align-items:center;font:700 12px var(--ar)}
+.btn-target span{white-space:nowrap}
+/* grouped monthly table */
+.tgt-box{width:min(640px,calc(100% - 32px))}
+.tgt-table th,.tgt-table td{border-bottom:1px solid rgba(20,23,31,.08)}
+.tgt-table td.pg{font-weight:800;background:rgba(43,92,255,.08);border-inline-end:2px solid rgba(43,92,255,.25);vertical-align:middle;min-width:90px}
+.tgt-table tr.grp-first td{border-top:3px solid rgba(43,92,255,.35)}
+.tgt-table input{width:92px}
+.tgt-note{margin:8px 0 0;font-size:12px;color:var(--mut)}
+</style>
+<style>
 /* embed=1: داخل لوحة التحكم فقط */
 html.embed body>svg[hidden]{position:absolute;width:0;height:0;overflow:hidden}
 </style>
@@ -867,8 +889,8 @@ function cal(){
   var a=pd(e+"-01"),r=a.getFullYear(),i=a.getMonth(),u=new Date(r,i+1,0).getDate(),f=(a.getDay()+1)%7;
   var monthKey=e;
   n+='<div class="card m"><div class="m-hdr"><h3>'+MN[i]+" "+r+'</h3>';
-  n+='<button class="btn-target" data-month="'+monthKey+'" data-mi="'+mi+'" title="التارجت الشهري">';
-  n+='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>';
+  n+='<button class="btn-target" data-month="'+monthKey+'" data-mi="'+mi+'" title="التسعير الشهري">';
+  n+='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg><span>التسعير الشهري</span>';
   n+='</button></div>';
   n+='<div class="g">'+WD.map(function(m){return'<div class="h">'+m+"</div>"}).join('')+'</div>';
   n+='<div class="g" style="margin-top:3px">';
@@ -1037,34 +1059,63 @@ var TGTDATA = TGT; // {monthKey: {propName: {unitType: {count, monthly, minMonth
 
 function openTargetPanel(monthKey,mi){
  var mn=MN[parseInt(mi)];
- $("tgtTitle").innerHTML=mn+" "+monthKey.slice(0,4)+' — التارجت الشهري <button type="button" id="tgtClose" aria-label="إغلاق">✕</button>';
+ $("tgtTitle").innerHTML=mn+" "+monthKey.slice(0,4)+' — التسعير الشهري <button type="button" id="tgtClose" aria-label="إغلاق">✕</button>';
  $("tgtClose").onclick=function(){$("tgtPanel").hidden=true;};
- var html='<table class="tgt-table"><thead><tr><th>العقار</th><th>نوع الوحدة</th><th>عدد الوحدات المستهدفة</th><th>السعر الشهري</th><th>أقل سعر تفاوض</th></tr></thead><tbody>';
+ var html='<table class="tgt-table"><thead><tr><th>العقار</th><th>نوع الوحدة</th><th>عدد الوحدات</th><th>السعر الشهري</th><th>أقل سعر</th></tr></thead><tbody>';
  D.forEach(function(prop){
-  prop.u.forEach(function(unit){
+  prop.u.forEach(function(unit,ui){
    var key=prop.p+"|"+unit.t+"|"+monthKey;
    var d=(TGTDATA[key])||{count:"",monthly:"",minMonthly:""};
-   html+='<tr><td>'+esc(prop.p)+'</td><td>'+esc(unit.t)+'</td>';
+   html+='<tr'+(ui==0?' class="grp-first"':'')+'>';
+   if(ui==0) html+='<td class="pg" rowspan="'+prop.u.length+'">'+esc(prop.p)+'</td>';
+   html+='<td>'+esc(unit.t)+'</td>';
    html+='<td><input type="number" min="0" class="tgt-in" data-key="'+esc(key)+'" data-field="count" value="'+esc(d.count)+'" placeholder="0"></td>';
    html+='<td><input type="number" min="0" class="tgt-in" data-key="'+esc(key)+'" data-field="monthly" value="'+esc(d.monthly)+'" placeholder="سعر شهري"></td>';
    html+='<td><input type="number" min="0" class="tgt-in" data-key="'+esc(key)+'" data-field="minMonthly" value="'+esc(d.minMonthly)+'" placeholder="أقل سعر"></td></tr>';
   });
  });
- html+='</tbody></table>';
+ html+='</tbody></table><p class="tgt-note" id="tgtNote"></p>';
  $("tgtContent").innerHTML=html;
  $("tgtPanel").hidden=false;
 }
+// ---- shared monthly pricing (Apps Script + Google Sheet) ----
+var TGT_URL="https://script.google.com/macros/s/AKfycbwgeEGdvaL4pFF-OMb2vkPce8jeI_6Bagn7o850Z79_sNG-Ann3nwG-C6y-qZvDf39jFg/exec";
+function tgtCache(){try{localStorage.setItem("se_tgt",JSON.stringify(TGTDATA));}catch{}}
+function tgtLoad(){
+ try{var s=localStorage.getItem("se_tgt");if(s&&!TGT_URL) TGTDATA=JSON.parse(s);}catch{}
+ if(!TGT_URL) return;
+ fetch(TGT_URL,{redirect:"follow"}).then(function(r){return r.json()}).then(function(d){
+  if(d&&d.ok&&d.data){TGTDATA=d.data;tgtCache();}
+ }).catch(function(){try{var s=localStorage.getItem("se_tgt");if(s) TGTDATA=JSON.parse(s);}catch{}});
+}
+tgtLoad();setInterval(function(){document.hidden||tgtLoad();},60000);
 $("tgtSave").onclick=function(){
+ var changed={};
  $("tgtPanel").querySelectorAll(".tgt-in").forEach(function(inp){
   var k=inp.dataset.key,f=inp.dataset.field,v=inp.value.trim();
   if(!TGTDATA[k]) TGTDATA[k]={count:"",monthly:"",minMonthly:""};
-  TGTDATA[k][f]=v;
+  TGTDATA[k][f]=v;changed[k]=TGTDATA[k];
  });
- try{localStorage.setItem("se_tgt",JSON.stringify(TGTDATA));}catch{}
- $("tgtPanel").hidden=true;
+ tgtCache();
+ if(!TGT_URL){$("tgtPanel").hidden=true;return;}
+ var code=CODE||sessionStorage.getItem("se_tgt_code")||"";
+ var btn=$("tgtSave");btn.disabled=true;btn.textContent="جاري الحفظ…";
+ function send(c){
+  return fetch(TGT_URL,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({code:c,data:changed})}).then(function(r){return r.json()});
+ }
+ send(code).then(function(r){
+  if(r&&!r.ok&&/code/.test(r.error||"")){
+   var c=window.prompt("اكتب رمز التعديل لحفظ التسعير الشهري للكل");
+   if(!c) throw new Error("cancel");
+   return send(c).then(function(r2){if(r2&&r2.ok)try{sessionStorage.setItem("se_tgt_code",c)}catch{};return r2});
+  }
+  return r;
+ }).then(function(r){
+  btn.disabled=false;btn.textContent="حفظ";
+  if(r&&r.ok){if(r.data){TGTDATA=r.data;tgtCache();}$("tgtPanel").hidden=true;}
+  else{var n=$("tgtNote");if(n)n.textContent="الحفظ ما نجحش: "+((r&&r.error)||"خطأ");}
+ }).catch(function(){btn.disabled=false;btn.textContent="حفظ";var n=$("tgtNote");if(n)n.textContent="الحفظ ما نجحش، جرّب تاني.";});
 };
-// load saved targets
-(function(){try{var s=localStorage.getItem("se_tgt");if(s) TGTDATA=JSON.parse(s);}catch{}})();
 document.addEventListener("click",function(e){if(e.target==$("tgtPanel")) $("tgtPanel").hidden=true;});
 
 // ===== RABAT PANEL =====
