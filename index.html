@@ -327,6 +327,25 @@ select,input,textarea{background:rgba(255,255,255,.55);border-color:rgba(255,255
 #tgtTitle select{width:auto;margin:0;padding:6px 10px;font-weight:700;font-size:14px;flex:1}
 </style>
 <style>
+.btn-rabat{width:auto;padding:0 12px;gap:6px;display:inline-flex;align-items:center;font:700 12px var(--ar);white-space:nowrap}
+.sync-box{width:min(1020px,calc(100% - 24px));max-height:90vh}
+.sync-box .bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.sync-box .msg.err{color:var(--dn)}
+.sync-tabs{display:flex;gap:8px;margin:6px 0 14px}
+.sync-tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.sa-l{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:12px}
+.sa-del{margin-top:8px;width:100%}
+.cmp-wrap{overflow-x:auto}
+.cmp td,.cmp th{white-space:nowrap}
+.cmp input[type=number]{width:74px}
+.cmp .up{color:var(--up);font-weight:700}.cmp .dn{color:var(--dn);font-weight:700}.cmp .ok{color:var(--mut)}
+.cmp td.pg{white-space:normal}
+#cmpDet{margin-top:14px}
+.cmp-det-box{max-height:320px;overflow:auto;border:1px solid rgba(20,23,31,.1);border-radius:14px;padding:8px}
+.cmp-det-box h4{margin:4px 6px 8px;font-size:14px}
+.cmp-actions{display:flex;gap:6px}
+</style>
+<style>
 /* embed=1: داخل لوحة التحكم فقط */
 html.embed body>svg[hidden]{position:absolute;width:0;height:0;overflow:hidden}
 </style>
@@ -740,9 +759,9 @@ var CFG = {
    <label>العقار
     <div class="prop-row">
      <select id="p"></select>
-     <button type="button" class="btn-rabat" id="rabatBtn" title="سحب السعر من رباط">
+     <button type="button" class="btn-rabat" id="rabatBtn" title="مطابقة الأسعار مع رباط">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-     </button>
+     <span>مطابقة الأسعار</span></button>
     </div>
    </label>
    <label for="u">نوع الوحدة<select id="u"></select></label>
@@ -792,6 +811,35 @@ var CFG = {
   <h3 id="tgtTitle">التارجت الشهري <button type="button" id="tgtClose" aria-label="إغلاق">✕</button></h3>
   <div id="tgtContent"></div>
   <button type="button" class="pri tgt-save" id="tgtSave">حفظ</button>
+ </div>
+</div>
+
+<!-- Price match panel -->
+<div class="rabat-panel" id="syncPanel" hidden role="dialog" aria-modal="true">
+ <div class="rabat-box sync-box">
+  <h3><span>مطابقة أسعار رباط</span><button type="button" id="syncClose" aria-label="إغلاق">✕</button></h3>
+  <div id="syncLogin">
+   <p class="sub">الشاشة دي بالرمز بس.</p>
+   <div class="bar"><label for="sc">رمز الأدمن<input type="password" id="sc" autocomplete="off"></label><button type="button" class="pri" id="sl">دخول</button><span class="msg" id="slm" role="status"></span></div>
+  </div>
+  <div id="syncMain" hidden>
+   <p class="sub" id="syncMeta"></p>
+   <div class="sync-tabs"><button type="button" id="stA" class="on">مزامنة تواريخ</button><button type="button" id="stB">مطابقة السنة</button></div>
+   <div id="syncA">
+    <p class="sub">عادي = Base − 10٪ &nbsp;|&nbsp; أقل سعر = Base − 15٪ &nbsp;|&nbsp; أسبوعي/شهري = Base − 20٪</p>
+    <label class="sa-l">العقار<select id="saP"></select></label>
+    <div class="rabat-dates"><label>من<input type="date" id="saF"></label><label>إلى<input type="date" id="saT"></label></div>
+    <button type="button" class="pri rabat-pull-btn" id="saGo">مزامنة من رباط</button>
+    <button type="button" class="sa-del" id="saDel">مسح المزامنة للفترة دي</button>
+    <div class="rabat-status" id="saMsg"></div>
+   </div>
+   <div id="syncB" hidden>
+    <p class="sub">كل وحدة: الفرق بين Base رباط (بالخصم) والسعر الحالي في المحاكي. ارفع أو قلّل، وزوّد رقم يدوي (+/−) لو عايز، وبعدين "عدّل".</p>
+    <div class="cmp-wrap" id="cmpTable"></div>
+    <div id="cmpDet"></div>
+    <div class="rabat-status" id="cmMsg"></div>
+   </div>
+  </div>
  </div>
 </div>
 
@@ -858,7 +906,7 @@ var CFG = {
 
 <script>
 var API_URL="https://script.google.com/macros/s/AKfycbyq6osDZd5jCLVlbhDmjKAFbrNMUS5cNcoKcljkl3RNjysU8tzsHv3oQi7Cbd34x61-4Q/exec";
-var MS0=CFG.months[0],D=CFG.D,MS=(function(){var n=new Date(),k=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),m=CFG.months.filter(function(x){return x>=k});return m.length?m:CFG.months.slice(-1)})(),SE=CFG.S,OV0=CFG.O||{},OV=JSON.parse(JSON.stringify(OV0)),TGT=CFG.T||{},SAVED={},EFF={},LOG=[],EDIT=false,CODE="",PICK=new Set,DIRTY=false,RECENT={};
+var SYNC={},BASE={},BASE_AT="",SYNCSTR="{}",MS0=CFG.months[0],D=CFG.D,MS=(function(){var n=new Date(),k=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),m=CFG.months.filter(function(x){return x>=k});return m.length?m:CFG.months.slice(-1)})(),SE=CFG.S,OV0=CFG.O||{},OV=JSON.parse(JSON.stringify(OV0)),TGT=CFG.T||{},SAVED={},EFF={},LOG=[],EDIT=false,CODE="",PICK=new Set,DIRTY=false,RECENT={};
 // embed=1: صندوق آخر التغييرات يتحمّل لوحده داخل اللوحة
 var EMBED=document.documentElement.classList.contains("embed"),FEEDOK=false,FEEDT=0;
 D.forEach(function(t){t.u.forEach(function(n){n._k=t.p+"|"+n.t})});
@@ -890,6 +938,8 @@ function rateWith(l,t,u,n,e){
 function rate(t,n){
  var e=fs(n),a=rate0(t,n),r=OV[t._k]&&OV[t._k][e];
  if(DIRTY&&r) return{t:a.t,l:a.l,r:r[0],m:r[1],w:r[1],x:1};
+ var sy=SYNC[t._k]&&SYNC[t._k][e];
+ if(sy) return{t:a.t,l:a.l,r:sy[0],m:sy[1],w:sy[2],x:1};
  var i=EFF[t._k]&&EFF[t._k][e];
  return i?{t:a.t,l:a.l,r:i[0],m:i[1],w:i[2]!=null?i[2]:a.w,x:r?1:0}:rateWith(t,t._k,n,OV,null);
 }
@@ -1109,6 +1159,7 @@ function tgtLoad(){
  try{var s=localStorage.getItem("se_tgt");if(s&&!TGT_URL) TGTDATA=JSON.parse(s);}catch{}
  if(!TGT_URL) return;
  fetch(TGT_URL,{redirect:"follow"}).then(function(r){return r.json()}).then(function(d){
+  if(d&&d.ok){BASE=d.base||{};BASE_AT=d.at||"";var ss=JSON.stringify(d.sync||{});if(ss!==SYNCSTR){SYNCSTR=ss;SYNC=d.sync||{};calc();}}
   if(d&&d.ok&&d.data){var keep=TGTDIRTY;TGTDATA=d.data;Object.keys(keep).forEach(function(k){TGTDATA[k]=keep[k]});tgtCache();}
  }).catch(function(){try{var s=localStorage.getItem("se_tgt");if(s) TGTDATA=JSON.parse(s);}catch{}});
 }
@@ -1342,6 +1393,156 @@ $("chatX").onclick=function(){$("chat").hidden=true;$("fab").hidden=false;};
 $("cfm").onsubmit=function(t){t.preventDefault();ask($("cq").value);};
 $("cq").onkeydown=function(t){t.key=="Enter"&&!t.shiftKey&&(t.preventDefault(),ask($("cq").value));};
 $("sug").querySelectorAll("button").forEach(function(t){t.onclick=function(){ask(t.textContent);};});
+
+// ===== PRICE MATCH (Rabat) =====
+var SCODE="",CMP={},CMPOPEN="";
+function dIdx(a,b){a=a.split("-").map(Number);b=b.split("-").map(Number);return Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/864e5)}
+function baseFor(key,d){var b=BASE[key];if(!b)return null;var v=b.r[dIdx(b.s,d)];return typeof v=="number"?v:null}
+function sug3(b){return [Math.round(b*.9),Math.round(b*.85),Math.round(b*.8)]}
+function nextDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}
+function syncPost(action,data){
+ return fetch(TGT_URL,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:action,code:SCODE,data:data})})
+ .then(function(r){return r.json()}).then(function(j){
+  if(!j.ok) throw new Error(j.error||"err");
+  SYNC=j.sync||{};SYNCSTR=JSON.stringify(SYNC);BASE=j.base||BASE;BASE_AT=j.at||BASE_AT;calc();return j;
+ });
+}
+function syncRefresh(){
+ return fetch(TGT_URL,{redirect:"follow"}).then(function(r){return r.json()}).then(function(j){
+  if(j&&j.ok){SYNC=j.sync||{};SYNCSTR=JSON.stringify(SYNC);BASE=j.base||{};BASE_AT=j.at||"";}
+ }).catch(function(){});
+}
+function openSync(){
+ $("syncPanel").hidden=false;
+ if(SCODE){showSync();return;}
+ $("syncLogin").hidden=false;$("syncMain").hidden=true;$("sc").value="";$("slm").textContent="";$("sl").disabled=false;$("sc").focus();
+}
+$("rabatBtn").onclick=openSync;
+$("syncClose").onclick=function(){$("syncPanel").hidden=true;};
+document.addEventListener("click",function(e){if(e.target==$("syncPanel")) $("syncPanel").hidden=true;});
+document.addEventListener("keydown",function(e){if(e.key=="Escape") $("syncPanel").hidden=true;});
+$("sc").onkeydown=function(e){if(e.key=="Enter") $("sl").click();};
+$("sl").onclick=function(){
+ var c=$("sc").value.trim();if(!c) return;
+ $("sl").disabled=true;$("slm").className="msg";$("slm").textContent="جاري التأكد…";
+ api("POST",{a:"login",code:c}).then(function(){SCODE=c;showSync();}).catch(function(e){
+  $("sl").disabled=false;$("slm").className="msg err";
+  $("slm").textContent=e.code=="locked"?"محاولات كتير، جرب بعد 5 دقايق.":"الرمز غلط.";
+ });
+};
+function showSync(){
+ $("syncLogin").hidden=true;$("syncMain").hidden=false;
+ $("syncMeta").textContent="جاري تحميل أسعار رباط…";
+ syncRefresh().then(function(){
+  var ks=Object.keys(BASE);
+  $("syncMeta").textContent=ks.length?("آخر سحب من رباط: "+new Date(BASE_AT).toLocaleString("en-GB")+" — "+ks.length+" وحدة. لتحديث السحب اطلب من Claude \"زامن\"."):"مفيش بيانات من رباط لسه.";
+  var o='<option value="*">كل العقارات</option>'+D.map(function(p){return '<option value="'+esc(p.p)+'">'+esc(p.p)+'</option>'}).join('');
+  $("saP").innerHTML=o;
+  var t=new Date(),e=new Date(t.getFullYear(),t.getMonth(),t.getDate()+10);
+  $("saF").value=fs(t);$("saT").value=fs(e);
+  if(ks.length){var b=BASE[ks[0]],s0=pd(b.s),e0=new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()+b.r.length-1);$("saF").min=$("saT").min=fs(s0);$("saF").max=$("saT").max=fs(e0);}
+  $("saMsg").textContent="";$("cmMsg").textContent="";
+  if(!$("syncB").hidden) renderCmp();
+ });
+}
+function tab(b){
+ $("syncA").hidden=b;$("syncB").hidden=!b;
+ $("stA").className=b?"":"on";$("stB").className=b?"on":"";
+ if(b) renderCmp();
+}
+$("stA").onclick=function(){tab(false)};
+$("stB").onclick=function(){tab(true)};
+$("saGo").onclick=function(){
+ var f=$("saF").value,t=$("saT").value,pv=$("saP").value;
+ if(!f||!t||t<f){$("saMsg").textContent="اختار فترة صح.";return;}
+ var data={},nu=0,nd=0;
+ D.forEach(function(p){
+  if(pv!="*"&&p.p!=pv) return;
+  p.u.forEach(function(u){
+   if(!BASE[u._k]) return;
+   var o={};
+   for(var d=pd(f);fs(d)<=t;d=nextDay(d)){var ds=fs(d),b=baseFor(u._k,ds);if(b==null) continue;o[ds]=sug3(b);}
+   var n=Object.keys(o).length;if(n){data[u._k]=o;nu++;nd+=n;}
+  });
+ });
+ if(!nu){$("saMsg").textContent="مفيش أسعار رباط للفترة دي.";return;}
+ $("saGo").disabled=true;$("saMsg").textContent="جاري المزامنة…";
+ syncPost("sync",data).then(function(){$("saGo").disabled=false;$("saMsg").textContent="تمت المزامنة: "+nd+" يوم على "+nu+" وحدة، وظاهرة للكل.";})
+ .catch(function(){$("saGo").disabled=false;$("saMsg").textContent="المزامنة ما نجحتش، جرب تاني.";});
+};
+$("saDel").onclick=function(){
+ var f=$("saF").value,t=$("saT").value,pv=$("saP").value,data={},n=0;
+ if(!f||!t||t<f){$("saMsg").textContent="اختار فترة صح.";return;}
+ D.forEach(function(p){
+  if(pv!="*"&&p.p!=pv) return;
+  p.u.forEach(function(u){
+   var m=SYNC[u._k];if(!m) return;
+   var a=Object.keys(m).filter(function(d){return d>=f&&d<=t});
+   if(a.length){data[u._k]=a;n+=a.length;}
+  });
+ });
+ if(!n){$("saMsg").textContent="مفيش مزامنة للفترة دي.";return;}
+ syncPost("syncDel",data).then(function(){$("saMsg").textContent="اتمسح "+n+" يوم، ورجعت الأسعار المعتمدة.";}).catch(function(){$("saMsg").textContent="ما نجحش، جرب تاني.";});
+};
+function endOfYear(){var l=pd(MS[MS.length-1]+"-01");return fs(new Date(l.getFullYear(),l.getMonth()+1,0));}
+function renderCmp(){
+ var today=fs(new Date()),end=endOfYear();CMP={};
+ var h='<table class="tgt-table cmp"><thead><tr><th>العقار</th><th>الوحدة</th><th>Base رباط</th><th>الحالي</th><th>المقترح</th><th>الفرق</th><th>أيام مختلفة</th><th>± يدوي</th><th></th></tr></thead><tbody>';
+ D.forEach(function(p){
+  p.u.forEach(function(u,ui){
+   var key=u._k,rows=[],sb=0,sc=0,ss=0,n=0;
+   for(var d=pd(today);fs(d)<=end;d=nextDay(d)){
+    var ds=fs(d),b=baseFor(key,ds);if(b==null) continue;
+    var c=rate(u,d),s=sug3(b);n++;sb+=b;sc+=c.r;ss+=s[0];
+    if(c.r!=s[0]||c.m!=s[1]||(c.w!=null&&c.w!=s[2])) rows.push({d:ds,b:b,c:[c.r,c.m,c.w],s:s,v:s.slice()});
+   }
+   CMP[key]={rows:rows,man:0};
+   h+='<tr'+(ui==0?' class="grp-first"':'')+'>';
+   if(ui==0) h+='<td class="pg" rowspan="'+p.u.length+'">'+esc(p.p)+'</td>';
+   h+='<td>'+esc(u.t)+'</td>';
+   if(!n){h+='<td colspan="7" class="ok">مفيش بيانات من رباط</td></tr>';return;}
+   var df=Math.round((ss-sc)/n),pc=sc?Math.round((ss-sc)/sc*100):0;
+   var dtxt=!rows.length?'<span class="ok">مطابق ✓</span>':(df>0?'<span class="up">▲ ارفع '+df+' ('+(pc>0?'+':'')+pc+'٪)</span>':(df<0?'<span class="dn">▼ قلّل '+(-df)+' ('+pc+'٪)</span>':'<span class="ok">تفاصيل الأيام</span>'));
+   h+='<td>'+fmt(sb/n)+'</td><td>'+fmt(sc/n)+'</td><td>'+fmt(ss/n)+'</td><td>'+dtxt+'</td><td>'+rows.length+'</td>';
+   h+='<td><input type="number" step="5" class="cmp-man" data-key="'+esc(key)+'" value="0"></td>';
+   h+='<td><div class="cmp-actions"><button type="button" class="cmp-det" data-key="'+esc(key)+'"'+(rows.length?'':' disabled')+'>تفاصيل</button><button type="button" class="pri cmp-go" data-key="'+esc(key)+'"'+(rows.length?'':' disabled')+'>عدّل</button></div></td></tr>';
+  });
+ });
+ h+='</tbody></table>';
+ $("cmpTable").innerHTML=h;
+ $("cmpTable").querySelectorAll(".cmp-man").forEach(function(i){i.onchange=function(){
+  var k=i.dataset.key,m=Math.round(+i.value)||0;CMP[k].man=m;
+  CMP[k].rows.forEach(function(r){r.v=[r.s[0]+m,r.s[1]+m,r.s[2]+m]});
+  if(CMPOPEN==k) renderDet(k);
+ }});
+ $("cmpTable").querySelectorAll(".cmp-det").forEach(function(b){b.onclick=function(){renderDet(b.dataset.key)}});
+ $("cmpTable").querySelectorAll(".cmp-go").forEach(function(b){b.onclick=function(){applyCmp(b.dataset.key,b)}});
+ $("cmpDet").innerHTML="";CMPOPEN="";
+}
+function renderDet(key){
+ CMPOPEN=key;var c=CMP[key],h='<div class="cmp-det-box"><h4>'+esc(key.replace("|"," — "))+' — الأيام المختلفة (المقترح قابل للتعديل)</h4><table class="tgt-table cmp"><thead><tr><th>التاريخ</th><th>Base</th><th>الحالي (عادي / أقل / أسبوعي)</th><th>المقترح عادي</th><th>أقل / أسبوعي</th></tr></thead><tbody>';
+ c.rows.forEach(function(r,i){
+  h+='<tr><td>'+r.d.slice(8)+'/'+r.d.slice(5,7)+'/'+r.d.slice(0,4)+'</td><td>'+r.b+'</td><td>'+r.c[0]+' / '+r.c[1]+' / '+(r.c[2]==null?"—":r.c[2])+'</td>';
+  h+='<td><input type="number" class="cmp-v" data-i="'+i+'" value="'+r.v[0]+'"></td><td id="cv'+i+'">'+r.v[1]+' / '+r.v[2]+'</td></tr>';
+ });
+ h+='</tbody></table></div>';
+ $("cmpDet").innerHTML=h;
+ $("cmpDet").querySelectorAll(".cmp-v").forEach(function(inp){inp.oninput=function(){
+  var r=c.rows[+inp.dataset.i],v=Math.round(+inp.value)||0;
+  r.v=[v,v-(r.s[0]-r.s[1]),v-(r.s[0]-r.s[2])];
+  $("cv"+inp.dataset.i).textContent=r.v[1]+" / "+r.v[2];
+ }});
+ $("cmpDet").scrollIntoView({block:"nearest"});
+}
+function applyCmp(key,btn){
+ var c=CMP[key],o={};
+ for(var i=0;i<c.rows.length;i++){var r=c.rows[i];
+  if(!(r.v[0]>0&&r.v[1]>0&&r.v[2]>0)||r.v[1]>r.v[0]){$("cmMsg").textContent="فيه رقم غلط في "+r.d+" (لازم موجب وأقل سعر ≤ العادي).";return;}
+  o[r.d]=r.v;}
+ var d={};d[key]=o;btn.disabled=true;$("cmMsg").textContent="جاري التعديل…";
+ syncPost("sync",d).then(function(){$("cmMsg").textContent="اتعدّل "+c.rows.length+" يوم لـ "+key.replace("|"," — ")+"، وظاهر للكل.";renderCmp();})
+ .catch(function(){btn.disabled=false;$("cmMsg").textContent="التعديل ما نجحش، جرب تاني.";});
+}
 </script>
 </body>
 </html>
