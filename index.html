@@ -1544,5 +1544,37 @@ function applyCmp(key,btn){
  .catch(function(){btn.disabled=false;$("cmMsg").textContent="التعديل ما نجحش، جرب تاني.";});
 }
 </script>
+<script>
+// ===== تحديث الصفحة تلقائي كل 5 دقايق مع حفظ اختيارات المستخدم =====
+(function(){
+ var EVERY=5*60*1000,started=Date.now(),touched=0,busy=false,KEY="se_view";
+ ["pointerdown","keydown","wheel","touchstart"].forEach(function(n){document.addEventListener(n,function(){touched=Date.now()},{passive:true,capture:true})});
+ try{
+  var v=JSON.parse(sessionStorage.getItem(KEY)||"null");sessionStorage.removeItem(KEY);
+  if(v&&Date.now()-v.at<60000&&D[v.p]){
+   $("p").value=v.p;units();if(D[v.p].u[v.u])$("u").value=v.u;
+   $("a").value=v.a;$("b").value=v.b;calc();
+   setTimeout(function(){window.scrollTo(0,v.y)},50);
+  }
+ }catch(e){}
+ // ما نحدّثش وحد بيعدّل أو فاتح نافذة
+ function blocked(){
+  if(EDIT||DIRTY||Object.keys(TGTDIRTY).length) return true;
+  if(["tgtPanel","syncPanel","rabatPanel","chat"].some(function(i){var e=$(i);return e&&!e.hidden})) return true;
+  return Date.now()-touched<20000;
+ }
+ function tick(){
+  if(busy||Date.now()-started<EVERY||blocked()) return;
+  busy=true;
+  fetch(location.href,{cache:"no-store"}).then(function(r){
+   if(!r.ok||blocked()) throw 0;
+   try{sessionStorage.setItem(KEY,JSON.stringify({at:Date.now(),p:$("p").value,u:$("u").value,a:$("a").value,b:$("b").value,y:window.scrollY}))}catch(e){}
+   location.reload();
+  }).catch(function(){busy=false});
+ }
+ setInterval(tick,15000);
+ document.addEventListener("visibilitychange",function(){document.hidden||tick()});
+})();
+</script>
 </body>
 </html>
