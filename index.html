@@ -777,6 +777,7 @@ var CFG = {
      <button type="button" class="btn-rabat" id="rabatBtn" title="مطابقة الأسعار مع رباط">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
      <span>مزامنة الأسعار</span></button>
+     <button type="button" id="admBtn" style="border:0;background:none;color:var(--mut);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline">أدمن</button>
     </div>
    </label>
    <label for="u">نوع الوحدة<select id="u"></select></label>
@@ -921,7 +922,7 @@ var CFG = {
 
 <script>
 var API_URL="https://script.google.com/macros/s/AKfycbyq6osDZd5jCLVlbhDmjKAFbrNMUS5cNcoKcljkl3RNjysU8tzsHv3oQi7Cbd34x61-4Q/exec";
-var SYNC={},BASE={},BASE_AT="",SYNCSTR="{}",MS0=CFG.months[0],D=CFG.D,MS=(function(){var n=new Date(),k=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),m=CFG.months.filter(function(x){return x>=k});return m.length?m:CFG.months.slice(-1)})(),SE=CFG.S,OV0=CFG.O||{},OV=JSON.parse(JSON.stringify(OV0)),TGT=CFG.T||{},SAVED={},EFF={},LOG=[],EDIT=false,CODE="",PICK=new Set,DIRTY=false,RECENT={};
+var SYNC={},BASE={},BASE_AT="",SYNCSTR="{}",MS0=CFG.months[0],D=CFG.D,MS=(function(){var n=new Date(),k=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),m=CFG.months.filter(function(x){return x>=k});return m.length?m:CFG.months.slice(-1)})(),SE=CFG.S,OV0=CFG.O||{},OV=JSON.parse(JSON.stringify(OV0)),TGT=CFG.T||{},SAVED={},EFF={},RS={},LOG=[],EDIT=false,CODE="",PICK=new Set,DIRTY=false,RECENT={};
 // embed=1: صندوق آخر التغييرات يتحمّل لوحده داخل اللوحة
 var EMBED=document.documentElement.classList.contains("embed"),FEEDOK=false,FEEDT=0;
 D.forEach(function(t){t.u.forEach(function(n){n._k=t.p+"|"+n.t})});
@@ -954,6 +955,8 @@ function rate(t,n){
  var e=fs(n),a=rate0(t,n),r=OV[t._k]&&OV[t._k][e];
  if(DIRTY&&r) return{t:a.t,l:a.l,r:r[0],m:r[1],w:r[1],x:1};
  var sy=SYNC[t._k]&&SYNC[t._k][e];
+ var q=RS[t._k]&&RS[t._k][e];
+ if(q&&String(sy||"")===q[3]) return{t:a.t,l:a.l,r:q[0],m:q[1],w:q[2],x:1};
  if(sy) return{t:a.t,l:a.l,r:sy[0],m:sy[1],w:sy[2],x:1};
  var i=EFF[t._k]&&EFF[t._k][e];
  return i?{t:a.t,l:a.l,r:i[0],m:i[1],w:i[2]!=null?i[2]:a.w,x:r?1:0}:rateWith(t,t._k,n,OV,null);
@@ -1066,6 +1069,7 @@ function api(t,n){
 
 function take(t){
  if(t.eff) EFF=t.eff;
+ if(t.rs) RS=t.rs.days||{};
  if(t.ov) SAVED=t.ov;
  if(t.log) LOG=t.log;
  if(!DIRTY) mergeOv();
@@ -1076,7 +1080,7 @@ function take(t){
   var a=RECENT[e.k]=RECENT[e.k]||{};
   e.days.forEach(function(r){a[r]||(a[r]=[e.f[0],e.n[0]])});
  });
- $("st").hidden=false;$("st").textContent="آخر تحديث للأسعار: "+(t.at||"");
+ $("st").hidden=false;$("st").textContent="آخر تحديث للأسعار: "+(t.at||"")+(t.rs?" · آخر مزامنة من رباط: "+t.rs.at:"");
  bellCount();
  (EMBED||!$("ntf").hidden)&&drawLog();
  if(EMBED){FEEDOK=true;clearTimeout(FEEDT);FEEDT=0}
@@ -1432,7 +1436,17 @@ function openSync(){
  if(SCODE){showSync();return;}
  $("syncLogin").hidden=false;$("syncMain").hidden=true;$("sc").value="";$("slm").textContent="";$("sl").disabled=false;$("sc").focus();
 }
-$("rabatBtn").onclick=openSync;
+$("admBtn").onclick=function(e){e.preventDefault();openSync();};
+$("rabatBtn").onclick=function(e){
+ e.preventDefault();
+ var b=this,l=b.querySelector("span");b.disabled=true;l.textContent="جاري المزامنة…";
+ gsr("simRabatSync",[]).then(function(r){
+  RS=r.days||{};calc();
+  $("st").hidden=false;$("st").textContent="تمت المزامنة من رباط "+r.at+" — من "+dd(r.from)+" لـ "+dd(r.to);
+ }).catch(function(){
+  $("st").hidden=false;$("st").textContent="المزامنة ما نجحتش، جرب تاني بعد دقيقة.";
+ }).then(function(){b.disabled=false;l.textContent="مزامنة الأسعار";});
+};
 $("syncClose").onclick=function(){$("syncPanel").hidden=true;};
 document.addEventListener("click",function(e){if(e.target==$("syncPanel")) $("syncPanel").hidden=true;});
 document.addEventListener("keydown",function(e){if(e.key=="Escape") $("syncPanel").hidden=true;});
