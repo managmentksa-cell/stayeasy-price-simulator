@@ -355,6 +355,14 @@ select,input,textarea{background:rgba(255,255,255,.55);border-color:rgba(255,255
 html.embed body>svg[hidden]{position:absolute;width:0;height:0;overflow:hidden}
 </style>
 
+<style>
+/* fit: hidden drawing defs, property row, small windows */
+body>svg[hidden]{position:absolute;width:0;height:0;overflow:hidden}
+.row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row>label:first-child{grid-column:1/-1}
+@media(max-width:760px){.row{grid-template-columns:1fr 1fr}.row>label[for="u"]{grid-column:1/-1}.hero{padding-bottom:88px}.hx{margin-top:20px;gap:14px}.hx .tt{flex-basis:100%}.hero .sub{display:none}.hs{width:100%}.hs div{flex:1;min-width:0;padding:8px 12px}}
+</style>
+
 <!-- SVG defs -->
 <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
