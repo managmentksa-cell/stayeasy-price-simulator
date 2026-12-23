@@ -360,7 +360,9 @@ html.embed body>svg[hidden]{position:absolute;width:0;height:0;overflow:hidden}
 body>svg[hidden]{position:absolute;width:0;height:0;overflow:hidden}
 .row{grid-template-columns:repeat(3,minmax(0,1fr))}
 .row>label:first-child{grid-column:1/-1}
-@media(max-width:760px){.row{grid-template-columns:1fr 1fr}.row>label[for="u"]{grid-column:1/-1}.hero{padding-bottom:88px}.hx{margin-top:20px;gap:14px}.hx .tt{flex-basis:100%}.hero .sub{display:none}.hs{width:100%}.hs div{flex:1;min-width:0;padding:8px 12px}}
+@media(max-width:1000px){.wrap{grid-template-areas:"ctl" "main" "side"!important}}
+@media(max-width:760px){.hero{padding:10px 14px 30px}.hx{margin-top:8px;gap:0}.hx .tt{flex-basis:100%}.hero .eyebrow,.hero .sub,.hs,.ctl .ch{display:none}.hero h1{font-size:20px;margin:0}.se-logo-text,.nav .wm{font-size:22px}.wrap{margin-top:-22px;padding-left:10px;padding-right:10px;gap:10px}.card{padding:12px}.row{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}select,input{margin-top:4px;padding:8px;font-size:13px}.stat{margin-top:8px;padding-top:8px}}
+@media(max-width:480px){.row{grid-template-columns:1fr 1fr}.row>label[for="u"]{grid-column:1/-1}}
 </style>
 
 <!-- SVG defs -->
